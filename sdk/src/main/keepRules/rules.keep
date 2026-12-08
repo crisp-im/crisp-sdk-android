@@ -1,0 +1,24 @@
+# Add project specific R8 rules here.
+# AGP will combine all keep rule files in src/main/keepRules to pass to R8
+#
+# For more details, see
+#   https://d.android.com/r/tools/r8/keep-rules
+
+# If your project uses WebView with JS, uncomment the following
+# and specify the fully qualified class name to the JavaScript interface
+# class:
+#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
+#   public *;
+#}
+# Firebase Cloud Messaging is compile-only (notifications), so apps without it miss its classes,
+# only referenced by the SDK once checked to be available at runtime.
+# Only those the SDK references (CrispFirebase, CrispNotifications, CrispNotificationService),
+# not to hide the missing classes of the app: those they reference are never missing, as only present with them.
+# Update it when referencing another one
+-dontwarn com.google.android.gms.tasks.OnCompleteListener
+-dontwarn com.google.android.gms.tasks.Task
+-dontwarn com.google.firebase.FirebaseApp
+-dontwarn com.google.firebase.installations.FirebaseInstallations
+-dontwarn com.google.firebase.messaging.FirebaseMessaging
+-dontwarn com.google.firebase.messaging.FirebaseMessagingService
+-dontwarn com.google.firebase.messaging.RemoteMessage
