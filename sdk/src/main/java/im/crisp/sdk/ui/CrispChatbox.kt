@@ -105,8 +105,8 @@ fun rememberCrispChatboxController(callbacks: CrispEventCallbacks? = null): Cris
  * [onClose] is called when the user asks to close the chatbox from its Web client, unlike
  * [onChatClosed][CrispEventCallbacks.onChatClosed] which is called once it is no longer shown.
  *
- * The test app has samples [fullscreen](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/FullscreenComposeActivity.kt)
- * and [below a top app bar](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/AppBarComposeActivity.kt).
+ * The test app has samples [fullscreen](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/FullscreenComposeActivity.kt)
+ * and [below a top app bar](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/AppBarComposeActivity.kt).
  *
  * @see CrispChatboxController
  */

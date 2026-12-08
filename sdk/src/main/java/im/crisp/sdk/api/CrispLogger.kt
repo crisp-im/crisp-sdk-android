@@ -31,8 +31,8 @@ package im.crisp.sdk.api
  *
  * To silence the SDK, without any logger: `Crisp.setLogLevel(Int.MAX_VALUE)`.
  *
- * The test app has a [logger](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/logs/CatalogLogger.kt),
- * registered from its [Application](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/CatalogApplication.kt).
+ * The test app has a [logger](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/logs/CatalogLogger.kt),
+ * registered from its [Application](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/CatalogApplication.kt).
  */
 fun interface CrispLogger {
     /**
