@@ -128,7 +128,6 @@ internal class CrispWebView @JvmOverloads constructor(
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
         setLayerType(LAYER_TYPE_HARDWARE, null)
         settings.apply {
-            setWebContentsDebuggingEnabled(context.isDebuggable)
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
