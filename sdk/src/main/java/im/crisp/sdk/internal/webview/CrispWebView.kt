@@ -7,7 +7,6 @@ import android.webkit.WebView
 import androidx.annotation.VisibleForTesting
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.WebViewOutcomeReceiver
@@ -128,6 +127,10 @@ internal class CrispWebView @JvmOverloads constructor(
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
+            // The page is served by the asset loader, it loads no file:// or content:// URL,
+            // see WebViewAssetLoader. Files chosen for upload are still read, see onShowFileChooser.
+            allowFileAccess = false
+            allowContentAccess = false
         }
 
         // Helpdesk links target is '_self' which opens in their iframe, change to '_blank' to open a CustomTab instead.
@@ -167,9 +170,15 @@ internal class CrispWebView @JvmOverloads constructor(
                 WebViewCompat.addWebMessageListener(
                     this,
                     WebViewBridge.JS_OBJECT_NAME,
-                    setOf("https://${WebViewAssetLoader.DEFAULT_DOMAIN}")
-                ) { _, message, _, _, _ ->
-                    message.data?.let(bridge::onMessage)
+                    setOf(CrispWebPage.ASSETS_ORIGIN)
+                ) { _, message, sourceOrigin, isMainFrame, _ ->
+                    // The origin is already checked by the rules above, but CrispNative is also injected in
+                    // frames of the page with this origin (e.g. srcdoc), which must not reach the bridge
+                    if (isMainFrame && CrispWebPage.isAssetsOrigin(sourceOrigin)) {
+                        message.data?.let(bridge::onMessage)
+                    } else {
+                        log(Level.WARN, LOG_TAG, "Dropped a message that does not come from the chatbox page")
+                    }
                 }
             }
             clientBridge = CrispClientBridge(bridge.evaluator, bridge.events).also {
@@ -222,16 +231,26 @@ internal class CrispWebView @JvmOverloads constructor(
             throw CrispClientException.HtmlMissing(e)
         }
 
-        return index
-            .replace("{{WEBSITE_ID}}", config.websiteId)
-            .replace("{{SESSION_ID}}", config.sessionId ?: "")
-            .replace("{{TOKEN_ID}}", config.tokenId ?: "")
-            .replace("{{USER_LOCALES}}", "${getUserLocales(context)}")
-            .replace("{{PRESENTATION}}", config.presentation.name)
-            .replace("{{MOBILE_SDK_ENABLED}}", "true")
-            .replace("{{CRISP_CLIENT_JS}}", CrispClient.generatedJS())
-            .replace("{{ASSETS_URL}}", assetsUrl)
-            .replace("{{PAGE_ID}}", pageId)
+        val scriptNonce = CrispWebPage.newScriptNonce()
+        // Values inserted in attributes are escaped, see CrispWebPage.escapeAttribute
+        return CrispWebPage.render(
+            index,
+            mapOf(
+                "CONTENT_SECURITY_POLICY" to CrispWebPage.contentSecurityPolicy(scriptNonce),
+                "SCRIPT_NONCE" to scriptNonce,
+                "WEBSITE_ID" to config.websiteId,
+                "SESSION_ID" to (config.sessionId ?: ""),
+                "TOKEN_ID" to (config.tokenId ?: ""),
+                "USER_LOCALES" to "${getUserLocales(context)}",
+                "PRESENTATION" to config.presentation.name,
+                "MOBILE_SDK_ENABLED" to "true",
+                "ASSETS_URL" to assetsUrl,
+            ).mapValues { (_, value) -> CrispWebPage.escapeAttribute(value) } + mapOf(
+                // In scripts: a UUID, and the generated JS of the Web client
+                "PAGE_ID" to pageId,
+                "CRISP_CLIENT_JS" to CrispClient.generatedJS(),
+            )
+        )
     }
 
     /**

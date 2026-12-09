@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ripple of the copy menu item, clipped to the corners of its background (crisp_sdk_popup_menu_background),
+     which it fills as it has no padding. Rounds the corners of every item: fits a menu of a single item -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/crisp_sdk_popup_menu_radius" />
+            <solid android:color="@android:color/white" />
+        </shape>
+    </item>
+</ripple>

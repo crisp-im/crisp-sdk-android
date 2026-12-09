@@ -87,7 +87,7 @@ internal class CrispNotificationPrompter(
                     LOG_TAG,
                     "Prompting to enable notifications on session ${sessionId.short()}, standalone $isStandalone",
                 )
-                bridge.injectMessage(promptMessage(isStandalone))
+                bridge.injectMessage(promptMessage(config.websiteId, isStandalone))
                 // Shown again on the next loads until answered
                 store.update(config.websiteId) { record ->
                     val shown = record.session?.takeIf { it.sessionId == sessionId } ?: return@update record
@@ -190,7 +190,7 @@ internal class CrispNotificationPrompter(
         false
     }
 
-    private fun promptMessage(isStandalone: Boolean): Message {
+    private fun promptMessage(websiteId: String, isStandalone: Boolean): Message {
         val ask = context.getString(R.string.crisp_sdk_prompt_notification_ask)
         // crisp-client ships both strings as plain text, so the emphasis is applied here, as on iOS
         val text = if (isStandalone) {
@@ -220,7 +220,10 @@ internal class CrispNotificationPrompter(
                 origin = Origin.CHAT,
                 timestamp = System.currentTimeMillis(),
                 from = MessageSender.OPERATOR,
-                user = Participant(nickname = "System"),
+                // From the website, as the identity message of the Web client (showWebsiteMessage), below which
+                // it is shown. Otherwise taken for a reply of an operator: the game offered while waiting would be
+                // turned off for the session, the operator of the conversation replaced, and it would be in transcripts.
+                user = Participant(userId = websiteId, type = Participant.WEBSITE, source = Participant.IDENTITY),
                 automated = true,
             ),
             fingerprint = PROMPT_FINGERPRINT,

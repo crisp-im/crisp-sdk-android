@@ -1,16 +1,12 @@
 package im.crisp.sdk.internal.webview
 
-import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Message
-import android.view.View
 import android.webkit.ConsoleMessage
 import android.webkit.ConsoleMessage.MessageLevel.DEBUG
 import android.webkit.ConsoleMessage.MessageLevel.ERROR
 import android.webkit.ConsoleMessage.MessageLevel.LOG
 import android.webkit.ConsoleMessage.MessageLevel.TIP
 import android.webkit.ConsoleMessage.MessageLevel.WARNING
-import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -64,9 +60,14 @@ internal class CrispWebChromeClient(
     }
 
     override fun onPermissionRequest(request: PermissionRequest?) {
-        request?.let {
-            store.emitEvent(CrispChatboxEvent.Permission(request))
+        request ?: return
+        // Only the chatbox page may use the camera and microphone (calls), not the frames it embeds
+        if (!CrispWebPage.isAssetsOrigin(request.origin)) {
+            log(Level.WARN, LOG_TAG, "Denied a permission request of ${request.origin}")
+            request.deny()
+            return
         }
+        store.emitEvent(CrispChatboxEvent.Permission(request))
     }
 
     override fun onPermissionRequestCanceled(request: PermissionRequest?) {

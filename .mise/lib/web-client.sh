@@ -238,9 +238,18 @@ internal object CrispClient {
 
     class MissingAssetsError(cause: Throwable? = null): Exception(cause)
 
+    // Serves the crisp-client folder only, not the other assets of the app, which the page could read otherwise.
+    // Paths with dot segments are refused, as they could name an asset outside of it.
     fun assetsLoader(context: Context): WebViewAssetLoader {
+        val assetsPathHandler = AssetsPathHandler(context)
         return WebViewAssetLoader.Builder()
-            .addPathHandler(ASSETS_PATH, AssetsPathHandler(context))
+            .addPathHandler("$ASSETS_PATH$CRISP_CLIENT_PATH/") { path ->
+                if (path.split('/').any { it == "." || it == ".." }) {
+                    null
+                } else {
+                    assetsPathHandler.handle("$CRISP_CLIENT_PATH/$path")
+                }
+            }
             .build()
     }
 
