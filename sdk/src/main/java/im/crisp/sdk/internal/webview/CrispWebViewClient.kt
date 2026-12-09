@@ -40,7 +40,7 @@ internal class CrispWebViewClient(
         // (e.g. a form POST, also refused by the Content Security Policy). Answered with No Content,
         // so that the WebView stays on the page. The page cannot navigate the main frame to a data: URL itself.
         if (request.isForMainFrame && !request.url.scheme.equals("data", ignoreCase = true)) {
-            log(Level.WARN, LOG_TAG, "Cancelled a navigation of the chatbox page away from it: ${request.url}")
+            log(Level.WARN, LOG_TAG, "Cancelled a navigation of the chatbox page away from it, to ${request.url.scheme}://${request.url.host}")
             return WebResourceResponse(null, null, 204, "No Content", null, null)
         }
         return assetLoader.shouldInterceptRequest(request.url)

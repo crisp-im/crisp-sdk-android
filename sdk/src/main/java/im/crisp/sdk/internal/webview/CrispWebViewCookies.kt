@@ -34,12 +34,13 @@ internal object CrispWebViewCookies {
 
     private val areSessionsMoved = AtomicBoolean(false)
 
-    /** Writes the cookies to disk in the background, only once a WebView is set up. */
-    fun flush() {
+    /** Writes the cookies to disk in the background, only once a WebView is set up, then calls [onFlushed]. */
+    fun flush(onFlushed: () -> Unit = {}) {
         scope.launch {
             try {
                 // Blocking, may perform I/O
                 CookieManager.getInstance().flush()
+                onFlushed()
             } catch (e: Exception) {
                 log(Level.WARN, LOG_TAG, "Cannot write the cookies to disk", e)
             }
@@ -47,24 +48,29 @@ internal object CrispWebViewCookies {
     }
 
     /**
-     * Moves the sessions saved by the Web client on [CrispLegacyOrigin.ORIGIN] to [CrispClient.DOMAIN], once per process,
-     * before the first page is loaded (once a WebView is set up), so that they are restored there.
+     * Moves the sessions saved by the Web client on [CrispLegacyOrigin.ORIGIN] to [CrispClient.DOMAIN], once per install
+     * (see [CrispLegacyOrigin.areCookiesMoved]), before the first page is loaded (once a WebView is set up),
+     * so that they are restored there.
      *
      * Only their cookies, read first by the Web client: its localStorage, is only cleared, see [CrispLegacyOrigin].
      * Those already on [CrispClient.DOMAIN] are kept, e.g. saved since a move whose clean up failed.
+     * Recorded once they are written to disk: tried again on the next process otherwise.
      */
-    fun moveSessionsOnce() {
-        if (!areSessionsMoved.compareAndSet(false, true)) return
+    fun moveSessionsOnce(legacyOrigin: CrispLegacyOrigin) {
+        if (!areSessionsMoved.compareAndSet(false, true) || legacyOrigin.areCookiesMoved) return
         try {
             val cookieManager = CookieManager.getInstance()
-            val legacy = cookieManager.getCookie(CrispLegacyOrigin.ORIGIN) ?: return
-            val moves = sessionCookieMoves(legacy, cookieManager.getCookie(CrispWebPage.ASSETS_ORIGIN))
-            if (moves.isEmpty()) return
-            for (move in moves) {
-                cookieManager.setCookie(move.url, move.cookie)
+            val legacy = cookieManager.getCookie(CrispLegacyOrigin.ORIGIN)
+            val moves = legacy?.let { sessionCookieMoves(it, cookieManager.getCookie(CrispWebPage.ASSETS_ORIGIN)) }
+            if (moves.isNullOrEmpty()) {
+                legacyOrigin.onCookiesMoved()
+                return
+            }
+            for ((url, cookie) in moves) {
+                cookieManager.setCookie(url, cookie)
             }
             log(Level.INFO, LOG_TAG, "Moved ${moves.count { it.url == CrispWebPage.ASSETS_ORIGIN }} sessions")
-            flush()
+            flush(onFlushed = { legacyOrigin.onCookiesMoved() })
         } catch (e: Exception) {
             log(Level.WARN, LOG_TAG, "Cannot move the sessions saved before", e)
         }

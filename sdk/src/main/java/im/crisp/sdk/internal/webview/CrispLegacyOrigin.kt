@@ -8,7 +8,8 @@ import androidx.core.content.edit
  * The origin the page was served on before [CrispClient.DOMAIN][im.crisp.client.CrispClient.DOMAIN]: [WebViewAssetLoader.DEFAULT_DOMAIN][androidx.webkit.WebViewAssetLoader.DEFAULT_DOMAIN],
  * shared with the other WebViews of the app, where the Web client saved its sessions (`sessionId:sessionToken`).
  *
- * Its session cookies are moved by [CrispWebViewCookies.moveSessionsOnce].
+ * Its session cookies are moved once per install by [CrispWebViewCookies.moveSessionsOnce]: never again after, as a page
+ * of the app there could set one, which the chatbox would then join (e.g. once reset).
  * Its localStorage, which keeps a copy of them, is cleared once per install by a page loaded on it ([CLEANUP_HTML]),
  * as it cannot be read nor cleared natively but for the whole origin ([WebStorage.deleteOrigin][android.webkit.WebStorage.deleteOrigin]),
  * which would clear the data of the app there too.
@@ -20,6 +21,14 @@ internal class CrispLegacyOrigin(private val preferences: SharedPreferences) {
 
     fun onStorageCleared() {
         preferences.edit { putBoolean(KEY_STORAGE_CLEARED, true) }
+    }
+
+    /** Whether its session cookies were moved, see [CrispWebViewCookies.moveSessionsOnce]. */
+    val areCookiesMoved: Boolean
+        get() = preferences.getBoolean(KEY_COOKIES_MOVED, false)
+
+    fun onCookiesMoved() {
+        preferences.edit { putBoolean(KEY_COOKIES_MOVED, true) }
     }
 
     companion object {
@@ -61,6 +70,7 @@ internal class CrispLegacyOrigin(private val preferences: SharedPreferences) {
 
         private const val NAME = "im.crisp.sdk.webview"
         private const val KEY_STORAGE_CLEARED = "legacy_origin.storage_cleared"
+        private const val KEY_COOKIES_MOVED = "legacy_origin.cookies_moved"
 
         fun from(context: Context) =
             CrispLegacyOrigin(context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE))

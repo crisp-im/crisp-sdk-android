@@ -219,7 +219,7 @@ internal class CrispWebView @JvmOverloads constructor(
         val baseUrl = "$assetsUrl/index.html"
         crispWebViewClient.baseUrl = baseUrl
         // Before the Web client restores its session, from a cookie first
-        CrispWebViewCookies.moveSessionsOnce()
+        CrispWebViewCookies.moveSessionsOnce(legacyOrigin)
 
         val loadPage = { loadDataWithBaseURL(baseUrl, htmlContent, "text/html", "UTF-8", null) }
         when {
