@@ -233,6 +233,10 @@ internal object CrispClient {
     // Lower bound from the CSS, verified end to end manually
     // Revisit it on each crisp-client bump.
     const val minWebViewMajor: Int = 118
+    // Domain the page is served on by assetsLoader, never resolved (.invalid, RFC 2606).
+    // Not WebViewAssetLoader.DEFAULT_DOMAIN, shared with the other WebViews of the app (same origin, and the
+    // Web client sets its session cookies on .androidplatform.net), nor a domain of Crisp (same site).
+    const val DOMAIN = "crisp-sdk.invalid"
     private const val ASSETS_PATH = "/assets/"
     const val CRISP_CLIENT_PATH = "crisp-client"
 
@@ -243,11 +247,12 @@ internal object CrispClient {
     fun assetsLoader(context: Context): WebViewAssetLoader {
         val assetsPathHandler = AssetsPathHandler(context)
         return WebViewAssetLoader.Builder()
-            .addPathHandler("$ASSETS_PATH$CRISP_CLIENT_PATH/") { path ->
+            .setDomain(DOMAIN)
+            .addPathHandler("\$ASSETS_PATH\$CRISP_CLIENT_PATH/") { path ->
                 if (path.split('/').any { it == "." || it == ".." }) {
                     null
                 } else {
-                    assetsPathHandler.handle("$CRISP_CLIENT_PATH/$path")
+                    assetsPathHandler.handle("\$CRISP_CLIENT_PATH/\$path")
                 }
             }
             .build()
@@ -261,8 +266,7 @@ internal object CrispClient {
                 throw MissingAssetsError()
             }
 
-            return URL( "https://" + WebViewAssetLoader.DEFAULT_DOMAIN
-                        + ASSETS_PATH + CRISP_CLIENT_PATH)
+            return URL("https://" + DOMAIN + ASSETS_PATH + CRISP_CLIENT_PATH)
         }
         catch (e: IOException) {
             throw MissingAssetsError(e)

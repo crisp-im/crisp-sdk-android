@@ -15,6 +15,7 @@ import im.crisp.sdk.internal.notification.CrispNotificationPolicy
 import im.crisp.sdk.internal.notification.CrispNotificationRecord
 import im.crisp.sdk.internal.notification.CrispNotificationSession
 import im.crisp.sdk.internal.notification.CrispNotificationStore
+import im.crisp.sdk.internal.webview.CrispLegacyOrigin
 import im.crisp.sdk.internal.webview.CrispWebView
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -50,6 +51,8 @@ class CrispChatboxViewNotificationsTest {
     private val websiteId = "website"
 
     @Before fun setUp() {
+        // Robolectric never finishes the page clearing it, which would hold the chatbox page, see CrispLegacyOrigin
+        CrispLegacyOrigin.from(context).onStorageCleared()
         CrispWebView.testBridgeListener = { webView, bridge ->
             this.webView = webView
             this.bridge = bridge

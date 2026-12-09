@@ -2,6 +2,8 @@ package im.crisp.sdk.internal.webview
 
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import android.webkit.WebView
 import androidx.annotation.VisibleForTesting
@@ -40,6 +42,9 @@ internal class CrispWebView @JvmOverloads constructor(
 
         // How long a page ready may wait to be drawn, see runWhenDrawn
         private const val VISUAL_STATE_TIMEOUT_MS = 1_000L
+
+        // How long the chatbox page may wait for the storage of the legacy origin to be cleared, see clearLegacyStorage
+        private const val LEGACY_CLEANUP_TIMEOUT_MS = 2_000L
 
         // region Startup
 
@@ -154,6 +159,7 @@ internal class CrispWebView @JvmOverloads constructor(
             context,
             store,
             onPageStarted = { view -> if (view == this) topSafeAreaInsetDp = null },
+            onPageFinished = { view, url -> if (view == this) onPageFinished(url) },
             onRenderProcessGone = { view, didCrash -> if (view == this) onRenderProcessGone(didCrash) }
         )
         webViewClient = crispWebViewClient
@@ -188,6 +194,7 @@ internal class CrispWebView @JvmOverloads constructor(
     }
 
     override fun destroy() {
+        cancelPendingLoad()
         webViewBridge?.rejectPendingCalls()
         super.destroy()
     }
@@ -211,15 +218,74 @@ internal class CrispWebView @JvmOverloads constructor(
         val htmlContent = loadIndexHtml(config, assetsUrl, pageId = webViewBridge?.startPage().orEmpty())
         val baseUrl = "$assetsUrl/index.html"
         crispWebViewClient.baseUrl = baseUrl
+        // Before the Web client restores its session, from a cookie first
+        CrispWebViewCookies.moveSessionsOnce()
 
+        val loadPage = { loadDataWithBaseURL(baseUrl, htmlContent, "text/html", "UTF-8", null) }
+        when {
+            // Already clearing it: loaded once it is done instead of the page requested before
+            pendingLoad != null -> pendingLoad = loadPage
+            legacyOrigin.isStorageCleared -> loadPage()
+            else -> clearLegacyStorage(then = loadPage)
+        }
+    }
+
+    // region legacy origin
+
+    private val legacyOrigin by lazy { CrispLegacyOrigin.from(context) }
+
+    /** The page to load once the localStorage of the legacy origin is cleared, see [clearLegacyStorage]. */
+    private var pendingLoad: (() -> Unit)? = null
+
+    // Not View.postDelayed, which waits for the view to be attached
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val legacyCleanupTimeout = Runnable {
+        log(Level.WARN, LOG_TAG, "Cannot clear the storage of the legacy origin in time")
+        runPendingLoad()
+    }
+
+    /**
+     * Clears the localStorage of the [legacy origin][CrispLegacyOrigin] with its cleanup page, then runs [then],
+     * once it is finished, or after [LEGACY_CLEANUP_TIMEOUT_MS] (cleared again on the next load).
+     */
+    private fun clearLegacyStorage(then: () -> Unit) {
+        pendingLoad = then
         loadDataWithBaseURL(
-            baseUrl,
-            htmlContent,
+            CrispLegacyOrigin.CLEANUP_URL,
+            CrispLegacyOrigin.CLEANUP_HTML,
             "text/html",
             "UTF-8",
-            null
+            CrispLegacyOrigin.CLEANUP_URL,
         )
+        mainHandler.removeCallbacks(legacyCleanupTimeout)
+        mainHandler.postDelayed(legacyCleanupTimeout, LEGACY_CLEANUP_TIMEOUT_MS)
     }
+
+    private fun onPageFinished(url: String?) {
+        // Another page finished meanwhile, e.g. the one replaced (the cleanup page reports its history URL)
+        if (pendingLoad == null || url != CrispLegacyOrigin.CLEANUP_URL) return
+        // Only set once its script cleared the storage: cleared again on the next load otherwise
+        if (title == CrispLegacyOrigin.CLEARED_TITLE) {
+            legacyOrigin.onStorageCleared()
+            log(Level.DEBUG, LOG_TAG, "Cleared the storage of the legacy origin")
+        } else {
+            log(Level.WARN, LOG_TAG, "Cannot clear the storage of the legacy origin")
+        }
+        runPendingLoad()
+    }
+
+    private fun runPendingLoad() {
+        val load = pendingLoad ?: return
+        cancelPendingLoad()
+        load()
+    }
+
+    private fun cancelPendingLoad() {
+        pendingLoad = null
+        mainHandler.removeCallbacks(legacyCleanupTimeout)
+    }
+
+    // endregion
 
     @Throws(CrispClientException.HtmlMissing::class)
     private fun loadIndexHtml(config: CrispConfig, assetsUrl: String, pageId: String): String {
@@ -310,6 +376,7 @@ internal class CrispWebView @JvmOverloads constructor(
     }
 
     fun clear() {
+        cancelPendingLoad()
         webViewBridge?.rejectPendingCalls()
         webViewBridge?.endPage()
         stopLoading()

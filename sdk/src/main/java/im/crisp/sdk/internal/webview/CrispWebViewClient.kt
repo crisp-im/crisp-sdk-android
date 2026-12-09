@@ -21,6 +21,7 @@ internal class CrispWebViewClient(
     context: Context,
     private val store: CrispChatboxStore,
     private val onPageStarted: (view: WebView) -> Unit,
+    private val onPageFinished: (view: WebView, url: String?) -> Unit = { _, _ -> },
     private val onRenderProcessGone: (view: WebView, didCrash: Boolean) -> Unit
 ): WebViewClient() {
     companion object {
@@ -65,6 +66,13 @@ internal class CrispWebViewClient(
     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         if (view != null) {
             onPageStarted(view)
+        }
+    }
+
+    override fun onPageFinished(view: WebView?, url: String?) {
+        if (view != null) {
+            // The property: `onPageFinished(view, url)` would call this method again
+            onPageFinished.invoke(view, url)
         }
     }
 

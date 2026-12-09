@@ -1,7 +1,7 @@
 package im.crisp.sdk.internal.webview
 
 import android.net.Uri
-import androidx.webkit.WebViewAssetLoader
+import im.crisp.client.CrispClient
 import java.util.UUID
 
 /**
@@ -9,7 +9,7 @@ import java.util.UUID
  */
 internal object CrispWebPage {
     /** The origin of the page, served by the asset loader, see [CrispClient.assetsLoader][im.crisp.client.CrispClient.assetsLoader]. */
-    const val ASSETS_ORIGIN = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}"
+    const val ASSETS_ORIGIN = "https://${CrispClient.DOMAIN}"
     private const val CRISP_HOSTS = "https://crisp.chat https://*.crisp.chat"
 
     private val PLACEHOLDER = Regex("""\{\{([A-Z_]+)\}\}""")
@@ -17,7 +17,7 @@ internal object CrispWebPage {
     /** Whether [uri] has the origin of the page, see [ASSETS_ORIGIN]. */
     fun isAssetsOrigin(uri: Uri?): Boolean =
         uri != null && uri.scheme.equals("https", ignoreCase = true) &&
-                uri.host.equals(WebViewAssetLoader.DEFAULT_DOMAIN, ignoreCase = true) &&
+                uri.host.equals(CrispClient.DOMAIN, ignoreCase = true) &&
                 (uri.port == -1 || uri.port == 443)
 
     /** A new nonce, for each page load: the page runs an inline script only if its `nonce` attribute has it. */

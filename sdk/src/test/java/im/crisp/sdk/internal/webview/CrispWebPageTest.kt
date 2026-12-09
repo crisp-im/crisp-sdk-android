@@ -32,7 +32,7 @@ class CrispWebPageTest {
         val directives = policy.split("; ").associate { it.substringBefore(' ') to it.substringAfter(' ') }
 
         assertEquals("'none'", directives["default-src"])
-        assertEquals("'nonce-nonce_a' https://appassets.androidplatform.net", directives["script-src"])
+        assertEquals("'nonce-nonce_a' https://crisp-sdk.invalid", directives["script-src"])
         assertEquals("'none'", directives["object-src"])
         assertEquals("'none'", directives["base-uri"])
         assertEquals("'none'", directives["form-action"])
@@ -51,12 +51,14 @@ class CrispWebPageTest {
     }
 
     @Test fun `only the assets origin is the page origin`() {
-        assertTrue(CrispWebPage.isAssetsOrigin(Uri.parse("https://appassets.androidplatform.net")))
-        assertTrue(CrispWebPage.isAssetsOrigin(Uri.parse("https://appassets.androidplatform.net/")))
-        assertTrue(CrispWebPage.isAssetsOrigin(Uri.parse("HTTPS://AppAssets.androidplatform.net:443")))
-        assertFalse(CrispWebPage.isAssetsOrigin(Uri.parse("http://appassets.androidplatform.net")))
-        assertFalse(CrispWebPage.isAssetsOrigin(Uri.parse("https://appassets.androidplatform.net:8443")))
-        assertFalse(CrispWebPage.isAssetsOrigin(Uri.parse("https://appassets.androidplatform.net.evil.com")))
+        assertTrue(CrispWebPage.isAssetsOrigin(Uri.parse("https://crisp-sdk.invalid")))
+        assertTrue(CrispWebPage.isAssetsOrigin(Uri.parse("https://crisp-sdk.invalid/")))
+        assertTrue(CrispWebPage.isAssetsOrigin(Uri.parse("HTTPS://Crisp-SDK.invalid:443")))
+        assertFalse(CrispWebPage.isAssetsOrigin(Uri.parse("http://crisp-sdk.invalid")))
+        assertFalse(CrispWebPage.isAssetsOrigin(Uri.parse("https://crisp-sdk.invalid:8443")))
+        assertFalse(CrispWebPage.isAssetsOrigin(Uri.parse("https://crisp-sdk.invalid.evil.com")))
+        // The default domain of WebViewAssetLoader, shared with the other WebViews of the app
+        assertFalse(CrispWebPage.isAssetsOrigin(Uri.parse("https://appassets.androidplatform.net")))
         assertFalse(CrispWebPage.isAssetsOrigin(Uri.parse("https://game.crisp.chat")))
         assertFalse(CrispWebPage.isAssetsOrigin(null))
     }
