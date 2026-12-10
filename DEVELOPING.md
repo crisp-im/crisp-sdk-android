@@ -49,7 +49,7 @@ To keep the credentials out of your shell and the repo, store them in the macOS 
 
    `-U` updates the item if it already exists, e.g. when the token is rotated.
 
-2. Create `.mise/config.local.toml` (gitignored, loaded automatically by mise):
+2. Create `.mise/config.local.toml` (git ignored, loaded automatically by mise):
 
    ```toml
    [tasks.fetch-crisp-client.env]
@@ -215,12 +215,16 @@ Never export these env vars in your shell profile, pass them inline on the comma
 
 ### Publish
 
-1. Update `jreleaserVersion` and `jreleaserSnapshot` in `gradle.properties`.
-2. Build, sign and upload, either:
+1. Update the version:
+   - `jreleaserVersion` and `jreleaserSnapshot` in `gradle.properties`,
+   - the dependency of the installation section in `README.md`,
+   - the release testing dependency in `app/build.gradle.kts`, see [Release testing](#release-testing).
+2. Write the release notes in `release-notes/v<version>.md`, following the previous ones, from the changes since the last tag (`git log v<previous>..HEAD`), then review them: breaking changes, behavior changes to check in apps and dependencies.
+3. Build, sign and upload, either:
    - locally: `mise run publish-sdk` (`./gradlew clean :sdk:publish && ./gradlew :sdk:jreleaserDeploy`),
-   - or from GitHub: run the `Build, sign & deploy SDK` workflow (Actions > Build, sign & deploy SDK > Run workflow), which releases the `beta` branch for the moment.
+   - or from GitHub: run the `Build, sign & deploy SDK` workflow (Actions > Build, sign & deploy SDK > Run workflow).
 
-3. For a release, check the files of the deployment at https://central.sonatype.com/publishing/deployments, test it, then Drop or Publish it. For a snapshot, check them at https://central.sonatype.com/service/rest/repository/browse/maven-snapshots/im/crisp/crisp-sdk/.
+4. For a release, check the files of the deployment at https://central.sonatype.com/publishing/deployments, test it, then Drop or Publish it. For a snapshot, check them at https://central.sonatype.com/service/rest/repository/browse/maven-snapshots/im/crisp/crisp-sdk/.
 
 ### Release testing
 
