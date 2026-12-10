@@ -3,6 +3,8 @@
     <!-- Base theme of the SDK native views (`CrispNativeView`), for their Material components to work whatever the app theme -->
     <style name="Theme.Crisp.SDK" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="popupMenuStyle">@style/Widget.Crisp.SDK.PopupMenu</item>
+        <!-- Read by the list of the popup menu, not from popupMenuStyle -->
+        <item name="dropDownListViewStyle">@style/Widget.Crisp.SDK.PopupMenu.ListView</item>
     </style>
     <!-- Theme of the CrispNotificationActivity opening the chatbox of a notification in a bottom sheet,
          translucent to show the app below it, as the ChatActivity of the pre-3.x SDK.

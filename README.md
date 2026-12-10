@@ -15,7 +15,7 @@ The chat widget also comes with help articles, AI chatbot builder and many other
 
 # How does Crisp Chat SDK for Android work?
 
-Crisp Chat works for both logged in and logged out users as well as users juggling between multiple devices. It’s worth reading the detailed instructions about session continuity.
+Crisp Chat works for both logged in and logged-out users as well as users juggling between multiple devices. It’s worth reading the detailed instructions about session continuity.
 
 You can open the chat widget from a button in your mobile app, programmatically when someone does a custom action, or from a persistent button that is available in your mobile app.
 
@@ -25,7 +25,7 @@ From there, your customer can search for help articles or start a conversation. 
 
 # What are Crisp Chat SDK features?
 
-Our chat sdk for android comes with a handful set of features that prevents your mobile customers from getting an inconsistent experience between web and mobile.
+Our chat sdk for android comes with a handful of set of features that prevents your mobile customers from getting an inconsistent experience between web and mobile.
 
 ## Chat color customization that fits with your brand identity
 
@@ -77,7 +77,7 @@ Add the Crisp SDK in your dependencies:
 
 ```java
 dependencies {
-    implementation("im.crisp:crisp-sdk:3.0.0")
+    implementation("im.crisp:crisp-sdk:3.0.1")
 }
 ```
 

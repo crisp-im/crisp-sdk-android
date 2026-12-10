@@ -20,6 +20,11 @@
         <item name="android:popupBackground">@drawable/crisp_sdk_popup_menu_background</item>
     </style>
 
+    <!-- List of the copy menu, whose ripple is clipped to its background (crisp_sdk_popup_menu_selector) -->
+    <style name="Widget.Crisp.SDK.PopupMenu.ListView" parent="Widget.AppCompat.ListView.DropDown">
+        <item name="android:listSelector">@drawable/crisp_sdk_popup_menu_selector</item>
+    </style>
+
     <style name="ShapeAppearance.Crisp.SDK.BottomSheet.Modal" parent="ShapeAppearance.Material3.Corner.None">
         <item name="cornerSize">@dimen/crisp_sdk_chatbox_radius_top</item>
     </style>

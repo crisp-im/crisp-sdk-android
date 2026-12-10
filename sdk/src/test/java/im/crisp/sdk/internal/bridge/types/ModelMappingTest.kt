@@ -30,7 +30,7 @@ class ModelMappingTest {
                 "fingerprint": 123456789,
                 "user": {
                     "nickname": "John",
-                    "userId": "user_123",
+                    "user_id": "user_123",
                     "avatar": "https://example.com/avatar.png"
                 }
             }
@@ -150,5 +150,17 @@ class ModelMappingTest {
         assertEquals(false, sessionValueFromJson(JsonPrimitive(false)))
         assertNull(sessionValueFromJson(JsonNull))
         assertEquals("""{"a":1}""", sessionValueFromJson(buildJsonObject { put("a", 1) }))
+    }
+
+    // As the website messages of the Web client, which it does not take for a reply of an operator
+    @Test fun `a website participant is sent with its source`() {
+        assertEquals(
+            """{"user_id":"website_1","type":"website","source":"identity"}""",
+            bridgeJson.encodeToString(
+                Participant.serializer(),
+                Participant(userId = "website_1", type = Participant.WEBSITE, source = Participant.IDENTITY),
+            ),
+        )
+        assertEquals("""{"nickname":"John"}""", bridgeJson.encodeToString(Participant.serializer(), Participant("John")))
     }
 }

@@ -3,6 +3,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content='{{CONTENT_SECURITY_POLICY}}' />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
@@ -39,7 +40,7 @@
       platform-signature-key='1j/35/2a/2r/39/1t/2r/32/24/35/1w/26/3b/34/2v/1y'
     ></crisp-widget>
 
-    <script>
+    <script nonce='{{SCRIPT_NONCE}}'>
       // Native bridge, see WebViewBridge. Events are fire-and-forget: { kind, page, channel, body },
       // tagged with this page, so that those still sent once it is replaced are dropped.
       function sendEvent(eventType, payload) {
@@ -73,6 +74,15 @@
           })
         })
 
+        // Fired when the Content Security Policy blocks a request or a script, see CrispWebPage.contentSecurityPolicy
+        document.addEventListener('securitypolicyviolation', (event) => {
+          sendEvent('onLog', {
+            level: 'warn',
+            ns: 'csp',
+            value: 'Blocked ' + (event.blockedURI || 'inline content') + ' by ' + event.effectiveDirective,
+          })
+        })
+
         window.addEventListener('unhandledrejection', (event) => {
           const reason = event.reason
           const message =
@@ -91,7 +101,7 @@
       })()
     </script>
 
-    <script type="module">
+    <script type="module" nonce='{{SCRIPT_NONCE}}'>
       import {
         connectLogger,
         getMessages,
@@ -162,7 +172,7 @@
       })
     </script>
 
-    <script type="module">
+    <script type="module" nonce='{{SCRIPT_NONCE}}'>
       {{CRISP_CLIENT_JS}}
     </script>
   </body>

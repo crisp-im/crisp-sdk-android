@@ -2,12 +2,13 @@ package im.crisp.sdk.internal.webview
 
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import android.webkit.WebView
 import androidx.annotation.VisibleForTesting
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.WebViewOutcomeReceiver
@@ -41,6 +42,9 @@ internal class CrispWebView @JvmOverloads constructor(
 
         // How long a page ready may wait to be drawn, see runWhenDrawn
         private const val VISUAL_STATE_TIMEOUT_MS = 1_000L
+
+        // How long the chatbox page may wait for the storage of the legacy origin to be cleared, see clearLegacyStorage
+        private const val LEGACY_CLEANUP_TIMEOUT_MS = 2_000L
 
         // region Startup
 
@@ -124,10 +128,13 @@ internal class CrispWebView @JvmOverloads constructor(
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
         setLayerType(LAYER_TYPE_HARDWARE, null)
         settings.apply {
-            setWebContentsDebuggingEnabled(context.isDebuggable)
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
+            // The page is served by the asset loader, it loads no file:// or content:// URL,
+            // see WebViewAssetLoader. Files chosen for upload are still read, see onShowFileChooser.
+            allowFileAccess = false
+            allowContentAccess = false
         }
 
         // Helpdesk links target is '_self' which opens in their iframe, change to '_blank' to open a CustomTab instead.
@@ -151,6 +158,7 @@ internal class CrispWebView @JvmOverloads constructor(
             context,
             store,
             onPageStarted = { view -> if (view == this) topSafeAreaInsetDp = null },
+            onPageFinished = { view, url -> if (view == this) onPageFinished(url) },
             onRenderProcessGone = { view, didCrash -> if (view == this) onRenderProcessGone(didCrash) }
         )
         webViewClient = crispWebViewClient
@@ -167,9 +175,15 @@ internal class CrispWebView @JvmOverloads constructor(
                 WebViewCompat.addWebMessageListener(
                     this,
                     WebViewBridge.JS_OBJECT_NAME,
-                    setOf("https://${WebViewAssetLoader.DEFAULT_DOMAIN}")
-                ) { _, message, _, _, _ ->
-                    message.data?.let(bridge::onMessage)
+                    setOf(CrispWebPage.ASSETS_ORIGIN)
+                ) { _, message, sourceOrigin, isMainFrame, _ ->
+                    // The origin is already checked by the rules above, but CrispNative is also injected in
+                    // frames of the page with this origin (e.g. srcdoc), which must not reach the bridge
+                    if (isMainFrame && CrispWebPage.isAssetsOrigin(sourceOrigin)) {
+                        message.data?.let(bridge::onMessage)
+                    } else {
+                        log(Level.WARN, LOG_TAG, "Dropped a message that does not come from the chatbox page")
+                    }
                 }
             }
             clientBridge = CrispClientBridge(bridge.evaluator, bridge.events).also {
@@ -179,6 +193,7 @@ internal class CrispWebView @JvmOverloads constructor(
     }
 
     override fun destroy() {
+        cancelPendingLoad()
         webViewBridge?.rejectPendingCalls()
         super.destroy()
     }
@@ -202,15 +217,74 @@ internal class CrispWebView @JvmOverloads constructor(
         val htmlContent = loadIndexHtml(config, assetsUrl, pageId = webViewBridge?.startPage().orEmpty())
         val baseUrl = "$assetsUrl/index.html"
         crispWebViewClient.baseUrl = baseUrl
+        // Before the Web client restores its session, from a cookie first
+        CrispWebViewCookies.moveSessionsOnce(legacyOrigin)
 
+        val loadPage = { loadDataWithBaseURL(baseUrl, htmlContent, "text/html", "UTF-8", null) }
+        when {
+            // Already clearing it: loaded once it is done instead of the page requested before
+            pendingLoad != null -> pendingLoad = loadPage
+            legacyOrigin.isStorageCleared -> loadPage()
+            else -> clearLegacyStorage(then = loadPage)
+        }
+    }
+
+    // region legacy origin
+
+    private val legacyOrigin by lazy { CrispLegacyOrigin.from(context) }
+
+    /** The page to load once the localStorage of the legacy origin is cleared, see [clearLegacyStorage]. */
+    private var pendingLoad: (() -> Unit)? = null
+
+    // Not View.postDelayed, which waits for the view to be attached
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val legacyCleanupTimeout = Runnable {
+        log(Level.WARN, LOG_TAG, "Cannot clear the storage of the legacy origin in time")
+        runPendingLoad()
+    }
+
+    /**
+     * Clears the localStorage of the [legacy origin][CrispLegacyOrigin] with its cleanup page, then runs [then],
+     * once it is finished, or after [LEGACY_CLEANUP_TIMEOUT_MS] (cleared again on the next load).
+     */
+    private fun clearLegacyStorage(then: () -> Unit) {
+        pendingLoad = then
         loadDataWithBaseURL(
-            baseUrl,
-            htmlContent,
+            CrispLegacyOrigin.CLEANUP_URL,
+            CrispLegacyOrigin.CLEANUP_HTML,
             "text/html",
             "UTF-8",
-            null
+            CrispLegacyOrigin.CLEANUP_URL,
         )
+        mainHandler.removeCallbacks(legacyCleanupTimeout)
+        mainHandler.postDelayed(legacyCleanupTimeout, LEGACY_CLEANUP_TIMEOUT_MS)
     }
+
+    private fun onPageFinished(url: String?) {
+        // Another page finished meanwhile, e.g. the one replaced (the cleanup page reports its history URL)
+        if (pendingLoad == null || url != CrispLegacyOrigin.CLEANUP_URL) return
+        // Only set once its script cleared the storage: cleared again on the next load otherwise
+        if (title == CrispLegacyOrigin.CLEARED_TITLE) {
+            legacyOrigin.onStorageCleared()
+            log(Level.DEBUG, LOG_TAG, "Cleared the storage of the legacy origin")
+        } else {
+            log(Level.WARN, LOG_TAG, "Cannot clear the storage of the legacy origin")
+        }
+        runPendingLoad()
+    }
+
+    private fun runPendingLoad() {
+        val load = pendingLoad ?: return
+        cancelPendingLoad()
+        load()
+    }
+
+    private fun cancelPendingLoad() {
+        pendingLoad = null
+        mainHandler.removeCallbacks(legacyCleanupTimeout)
+    }
+
+    // endregion
 
     @Throws(CrispClientException.HtmlMissing::class)
     private fun loadIndexHtml(config: CrispConfig, assetsUrl: String, pageId: String): String {
@@ -222,16 +296,26 @@ internal class CrispWebView @JvmOverloads constructor(
             throw CrispClientException.HtmlMissing(e)
         }
 
-        return index
-            .replace("{{WEBSITE_ID}}", config.websiteId)
-            .replace("{{SESSION_ID}}", config.sessionId ?: "")
-            .replace("{{TOKEN_ID}}", config.tokenId ?: "")
-            .replace("{{USER_LOCALES}}", "${getUserLocales(context)}")
-            .replace("{{PRESENTATION}}", config.presentation.name)
-            .replace("{{MOBILE_SDK_ENABLED}}", "true")
-            .replace("{{CRISP_CLIENT_JS}}", CrispClient.generatedJS())
-            .replace("{{ASSETS_URL}}", assetsUrl)
-            .replace("{{PAGE_ID}}", pageId)
+        val scriptNonce = CrispWebPage.newScriptNonce()
+        // Values inserted in attributes are escaped, see CrispWebPage.escapeAttribute
+        return CrispWebPage.render(
+            index,
+            mapOf(
+                "CONTENT_SECURITY_POLICY" to CrispWebPage.contentSecurityPolicy(scriptNonce),
+                "SCRIPT_NONCE" to scriptNonce,
+                "WEBSITE_ID" to config.websiteId,
+                "SESSION_ID" to (config.sessionId ?: ""),
+                "TOKEN_ID" to (config.tokenId ?: ""),
+                "USER_LOCALES" to "${getUserLocales(context)}",
+                "PRESENTATION" to config.presentation.name,
+                "MOBILE_SDK_ENABLED" to "true",
+                "ASSETS_URL" to assetsUrl,
+            ).mapValues { (_, value) -> CrispWebPage.escapeAttribute(value) } + mapOf(
+                // In scripts: a UUID, and the generated JS of the Web client
+                "PAGE_ID" to pageId,
+                "CRISP_CLIENT_JS" to CrispClient.generatedJS(),
+            )
+        )
     }
 
     /**
@@ -291,6 +375,7 @@ internal class CrispWebView @JvmOverloads constructor(
     }
 
     fun clear() {
+        cancelPendingLoad()
         webViewBridge?.rejectPendingCalls()
         webViewBridge?.endPage()
         stopLoading()

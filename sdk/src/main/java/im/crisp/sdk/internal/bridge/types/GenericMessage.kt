@@ -41,10 +41,24 @@ internal enum class MessageSender {
 @Serializable
 internal data class Participant(
     val nickname: String? = null,
-    /** A session id (user), an operator id (operator) or null (bot). */
-    val userId: String? = null,
+    /** A session id (user), an operator id (operator), the website id (website), or null (bot). */
+    @SerialName("user_id") val userId: String? = null,
     val avatar: String? = null,
-)
+    /** [WEBSITE] for a message of the website (named and shown with its avatar), else the type of operator, or `null`. */
+    val type: String? = null,
+    /**
+     * Which message of the Web client itself, e.g. [IDENTITY] for its `$identity` message, or `null`.
+     * The Web client does not take such a message for a reply of an operator, see `CrispNotificationPrompter`.
+     */
+    val source: String? = null,
+) {
+    companion object {
+        const val WEBSITE = "website"
+
+        /** The source of the identity message of the Web client, one of its own messages (`welcome`, `identity`, `game`, `feedback`). */
+        const val IDENTITY = "identity"
+    }
+}
 
 @Serializable
 internal data class MessageIgnored(

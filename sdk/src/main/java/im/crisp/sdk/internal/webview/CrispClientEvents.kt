@@ -26,6 +26,9 @@ private val SOCKET_STATE_LOG = Regex("""^Socket state has been changed to connec
 internal fun parseSocketStateLog(value: String): Boolean? =
     SOCKET_STATE_LOG.find(value)?.groupValues?.get(1)?.toBooleanStrict()
 
+/** Whether [url] may be downloaded, see [InterfaceActionEvent.Action.DOWNLOAD]. */
+internal fun isDownloadUrl(url: String): Boolean = url.startsWith("https://", ignoreCase = true)
+
 /**
  * Forwards the events sent by the Web client to the chatbox [store][CrispChatboxStore].
  *
@@ -72,8 +75,13 @@ internal fun CrispClientBridge.bindTo(
     onInterfaceAction { event ->
         when (event.action) {
             Action.CLOSE -> store.emitEvent(CrispChatboxEvent.Close)
+            // Over https only, from any host, as files of messages are not always hosted by Crisp (e.g. sent with its API)
             Action.DOWNLOAD -> event.data?.file?.url?.let {
-                store.emitEvent(CrispChatboxEvent.OpenExternalUrl(it))
+                if (isDownloadUrl(it)) {
+                    store.emitEvent(CrispChatboxEvent.OpenExternalUrl(it))
+                } else {
+                    log(Level.WARN, LOG_TAG, "Ignored a download not over https")
+                }
             }
             Action.SELECT -> {
                 val data = event.data
