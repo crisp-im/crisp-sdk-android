@@ -135,11 +135,10 @@ dokka {
             matchingRegex.set("""im\.crisp\.client(\..*)?""")
             suppress.set(true)
         }
-        // TODO: update to `master` branch when released
-        //  Also consider a release tag instead of `master`, for line anchors to match each version
+        // Links to the release tag (`v<version>`), for line anchors to match each version.
         sourceLink {
             localDirectory.set(file("src/main/java"))
-            remoteUrl("https://github.com/crisp-im/crisp-sdk-android/tree/beta/sdk/src/main/java")
+            remoteUrl("https://github.com/crisp-im/crisp-sdk-android/tree/v$sdkVersion/sdk/src/main/java")
             remoteLineSuffix.set("#L")
         }
     }
@@ -158,7 +157,23 @@ val packageTitles = mapOf(
 tasks.dokkaGeneratePublicationHtml {
     val outputDir = outputDirectory
     val titles = packageTitles
+    val sourceRef = "v$sdkVersion"
     inputs.property("packageTitles", titles)
+    inputs.property("sourceRef", sourceRef)
+    // `Module.md` and KDoc link to the `master` branch of the repository (test app samples, images), to be right
+    // when read from the sources: linked here to the release tag instead, to match each version.
+    doLast {
+        val masterLink = Regex(
+            """((?:github\.com|raw\.githubusercontent\.com)/crisp-im/crisp-sdk-android/(?:(?:blob|tree)/)?)master/"""
+        )
+        outputDir.get().asFile.walk()
+            .filter { it.extension == "html" }
+            .forEach { page ->
+                val html = page.readText()
+                val linked = masterLink.replace(html) { "${it.groupValues[1]}$sourceRef/" }
+                if (linked != html) page.writeText(linked)
+            }
+    }
     doLast {
         val heading = Regex("""<h1 class="cover">(?:\s*<span><span>[^<]*</span></span>)+\s*</h1>""")
         val pageTitle = Regex("""<title>([^<]+)</title>""")

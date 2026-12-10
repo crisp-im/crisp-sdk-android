@@ -111,7 +111,7 @@ import im.crisp.sdk.model.Message
  * });
  * ```
  *
- * The test app has [implementations](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/events/EventToasts.kt)
+ * The test app has [implementations](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/events/EventToasts.kt)
  * for every event.
  */
 interface CrispEventCallbacks {

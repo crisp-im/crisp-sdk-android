@@ -102,7 +102,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The WebView is destroyed with the lifecycle hosting this view. If you remove this view before that,
  * call its [onDestroy] method.
  *
- * The test app has a [sample in XML](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/XmlViewActivity.kt).
+ * The test app has a [sample in XML](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/XmlViewActivity.kt).
  *
  * @see EdgeToEdge
  */

@@ -142,7 +142,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  *
  * The controller outlives the `Activity`, so remove the callbacks that reference the `Activity` in its `onDestroy`,
  * see [addEventCallbacks]. The test app has a
- * [complete sample](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/ProgrammaticFragmentActivity.kt).
+ * [complete sample](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/ProgrammaticFragmentActivity.kt).
  *
  * ### As long as a View or a Fragment, with their default one
  *

@@ -36,9 +36,9 @@ package im.crisp.sdk.ui
  * }
  * ```
  *
- * The test app has samples [fullscreen](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/FullscreenComposeActivity.kt),
- * [below a top app bar](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/AppBarComposeActivity.kt)
- * and [above a bottom navigation bar](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/res/layout/activity_view_xml.xml).
+ * The test app has samples [fullscreen](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/FullscreenComposeActivity.kt),
+ * [below a top app bar](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/AppBarComposeActivity.kt)
+ * and [above a bottom navigation bar](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/res/layout/activity_view_xml.xml).
  */
 data class EdgeToEdge(
     val top: Boolean = false,

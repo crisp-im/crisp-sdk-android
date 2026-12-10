@@ -50,8 +50,8 @@ import im.crisp.sdk.api.CrispConfig
  * To keep the pending calls too when the fragment is recreated, e.g. on rotation, set your own from
  * a `ViewModel`, as [CrispBottomSheetDialogFragment] details.
  *
- * The test app has samples [in XML](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/XmlFragmentActivity.java)
- * and [in code, with a `ViewModel`](https://github.com/crisp-im/crisp-sdk-android/blob/beta/app/src/main/java/im/crisp/catalog/ProgrammaticFragmentActivity.kt).
+ * The test app has samples [in XML](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/XmlFragmentActivity.java)
+ * and [in code, with a `ViewModel`](https://github.com/crisp-im/crisp-sdk-android/blob/master/app/src/main/java/im/crisp/catalog/ProgrammaticFragmentActivity.kt).
  *
  * @see EdgeToEdge
  * @see im.crisp.sdk.api.controller.chatbox.CrispChatboxController

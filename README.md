@@ -77,7 +77,7 @@ Add the Crisp SDK in your dependencies:
 
 ```java
 dependencies {
-    implementation("im.crisp:crisp-sdk:3.0.0beta1")
+    implementation("im.crisp:crisp-sdk:3.0.0")
 }
 ```
 
