@@ -47,7 +47,7 @@ dependencies {
     // Develop
     implementation(project(":sdk"))
     // Release testing
-    /*implementation("im.crisp:crisp-sdk:3.0.1") {
+    /*implementation("im.crisp:crisp-sdk:3.0.2") {
         isChanging = true
     }*/
     // Notifications
